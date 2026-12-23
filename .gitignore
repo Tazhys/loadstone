@@ -1,0 +1,23 @@
+# Visual Studio caches
+.vs/
+*.sdf
+*.suo
+*.v12.suo
+*.VC.db
+*.VC.opendb
+ipch/
+
+# Build output
+ORBIS_Debug/
+ORBIS_Release/
+obj/
+*.o
+*.obj
+*.elf
+*.prx
+*.sprx
+*.prx.down
+
+# Python and logs
+__pycache__/
+*.log

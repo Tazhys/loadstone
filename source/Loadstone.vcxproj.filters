@@ -12,6 +12,9 @@
     <ClCompile Include="main.cpp">
       <Filter>source</Filter>
     </ClCompile>
+    <ClCompile Include="picker.cpp">
+      <Filter>source</Filter>
+    </ClCompile>
     <ClCompile Include="utilities.cpp">
       <Filter>source</Filter>
     </ClCompile>
@@ -23,6 +26,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="picker.hpp">
+      <Filter>headers</Filter>
+    </ClInclude>
     <ClInclude Include="utilities.hpp">
       <Filter>headers</Filter>
     </ClInclude>

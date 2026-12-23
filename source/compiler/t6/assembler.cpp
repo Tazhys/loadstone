@@ -131,17 +131,26 @@ namespace xsk::arc::t6
 
         // assemble stringtable
         header_.stringtablefixup_offset = script_->pos();
-        header_.stringtablefixup_count = static_cast<std::uint16_t>(stringtables_.size());
+        header_.stringtablefixup_count = 0;
 
+        // the ref count is a single byte, so a string used more than 255
+        // times needs several entries
         for (const auto& entry : stringtables_)
         {
-            script_->write<std::uint16_t>(string_offset(entry.name));
-            script_->write<std::uint8_t>(static_cast<std::uint8_t>(entry.refs.size()));
-            script_->write<std::uint8_t>(entry.type);
-
-            for (const auto& ref : entry.refs)
+            for (std::size_t first = 0; first < entry.refs.size(); first += 255)
             {
-                script_->write<std::uint32_t>(ref);
+                const auto count = std::min<std::size_t>(entry.refs.size() - first, 255);
+
+                script_->write<std::uint16_t>(string_offset(entry.name));
+                script_->write<std::uint8_t>(static_cast<std::uint8_t>(count));
+                script_->write<std::uint8_t>(entry.type);
+
+                for (std::size_t i = 0; i < count; i++)
+                {
+                    script_->write<std::uint32_t>(entry.refs[first + i]);
+                }
+
+                header_.stringtablefixup_count++;
             }
         }
 

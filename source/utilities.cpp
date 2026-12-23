@@ -230,13 +230,13 @@ void dbgPrint(const char* fmt, ...)
     va_end(va);
 
     char msg[1088];
-    int len = snprintf(msg, sizeof(msg), "[DeadOps] %s\n", body);
+    int len = snprintf(msg, sizeof(msg), "[Loadstone] %s\n", body);
     if (len < 0)
         return;
     if (len >= (int)sizeof(msg))
         len = (int)sizeof(msg) - 1;
 
-    int fd = sceKernelOpen("/data/DeadOps/log.txt", SCE_KERNEL_O_WRONLY | SCE_KERNEL_O_CREAT | SCE_KERNEL_O_APPEND, 0777);
+    int fd = sceKernelOpen("/data/Loadstone/log.txt", SCE_KERNEL_O_WRONLY | SCE_KERNEL_O_CREAT | SCE_KERNEL_O_APPEND, 0777);
     if (fd < 0)
         return;
 
@@ -253,13 +253,57 @@ void dbgPrint(const char* fmt, ...)
 #endif
 }
 
+static bool matches(const gameInfo& entry)
+{
+    const uintptr_t address = rebaseAddress(entry.detect);
+    return hasValidOffset(address) && safeStrStr(address, entry.detectText);
+}
+
+// Not in the SDK headers: the kernel's module record, 352 bytes.
+struct moduleInfo
+{
+    size_t size;
+    char name[256];
+    struct { void* address; uint32_t size; int32_t protection; } segments[4];
+    uint32_t segmentCount;
+    uint8_t fingerprint[20];
+};
+static_assert(sizeof(moduleInfo) == 352, "layout the kernel expects");
+
+using getModuleInfo_t = int (*)(int module, moduleInfo* info);
+
+// Black Ops II names its executables after the mode: codmp.elf is multiplayer, codzm.elf is zombies.
+static game gameByProgramName()
+{
+    moduleInfo info = {};
+    info.size = sizeof(info);
+
+    // exported by libkernel but not by the SDK's import library
+    getModuleInfo_t getModuleInfo = nullptr;
+    const int kernel = sceKernelLoadStartModule("libkernel.sprx", 0, nullptr, 0, nullptr, nullptr);
+
+    if (kernel < 0 || sceKernelDlsym(kernel, "sceKernelGetModuleInfo", (void**)&getModuleInfo) < 0 ||
+        !getModuleInfo || getModuleInfo(0, &info) < 0)
+        return NONE;
+
+    dbgPrint("Program: %s", info.name);
+
+    if (strstr(info.name, "codmp"))
+        return T6_MP;
+    if (strstr(info.name, "codzm"))
+        return T6_ZM;
+
+    return NONE;
+}
+
 void detectAndNotifyGame()
 {
+    const game named = gameByProgramName();
+
     for (const gameInfo& entry : gameTable)
     {
-        const uintptr_t address = rebaseAddress(entry.detect);
-
-        if (hasValidOffset(address) && safeStrStr(address, "ui_multiplayer"))
+        // a named program is only ever that entry, and only if this is the version the addresses are for
+        if ((named == NONE || entry.id == named) && matches(entry))
         {
             g_game = &entry;
             break;
@@ -279,6 +323,6 @@ void detectAndNotifyGame()
         (void*)rebaseAddress(g_game->DB_FindXAssetHeader));
 
     dbgPrint("[DB_FindXAssetHeader Values]");
-    dbgPrint("  Name       : %s", g_game->script);
+    dbgPrint("  Name       : %s", g_game->script ? g_game->script : "(any)");
     dbgPrint("  Folder     : %s", g_game->folder);
 }

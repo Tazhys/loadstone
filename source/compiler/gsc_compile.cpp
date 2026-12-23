@@ -1,5 +1,9 @@
 #include "stdinc.hpp"
 #include "t6/t6.hpp"
+#include "t7/t7_compiler.hpp"
+#include "t8/t8_compiler.hpp"
+#include "iw6/iw6_compiler.hpp"
+#include "h1/h1_compiler.hpp"
 
 #include "gsc_compile.hpp"
 
@@ -21,6 +25,63 @@ auto ensure_context() -> xsk::arc::t6::context&
 
     return *g_ctx;
 }
+
+using compile_t = std::vector<std::uint8_t> (*)(std::string const&, std::uint8_t const*, std::size_t);
+
+auto compile_with(compile_t compile, const char* name, const void* src, size_t srcLen, size_t* outLen) -> const void*
+{
+    g_error.clear();
+
+    if (outLen)
+        *outLen = 0;
+
+    if (!name || !src)
+    {
+        g_error = "no source given";
+        return nullptr;
+    }
+
+    try
+    {
+        // Initialises the token storage the shared parser uses.
+        ensure_context();
+
+        // Parse errors keep a pointer to the name, so it has to outlive them.
+        auto const path = std::string{ name };
+
+        g_out = compile(path, static_cast<std::uint8_t const*>(src), srcLen);
+
+        if (outLen)
+            *outLen = g_out.size();
+
+        return g_out.data();
+    }
+    catch (std::exception const& e)
+    {
+        g_error = e.what();
+    }
+    catch (...)
+    {
+        g_error = "unknown compiler failure";
+    }
+
+    return nullptr;
+}
+}
+
+extern "C" const void* GSC_CompileIW6(const char* name, const void* src, size_t srcLen, size_t* outLen)
+{
+    return compile_with(xsk::arc::iw6::compile, name, src, srcLen, outLen);
+}
+
+extern "C" const void* GSC_CompileH1(const char* name, const void* src, size_t srcLen, size_t* outLen)
+{
+    return compile_with(xsk::arc::h1::compile, name, src, srcLen, outLen);
+}
+
+extern "C" const void* GSC_CompileT8(const char* name, const void* src, size_t srcLen, size_t* outLen)
+{
+    return compile_with(xsk::arc::t8::compile, name, src, srcLen, outLen);
 }
 
 extern "C" const void* GSC_CompileT6(const char* name, const void* src, size_t srcLen, size_t* outLen)
@@ -56,6 +117,46 @@ extern "C" const void* GSC_CompileT6(const char* name, const void* src, size_t s
             g_error = "compiler produced nothing";
             return nullptr;
         }
+
+        if (outLen)
+            *outLen = g_out.size();
+
+        return g_out.data();
+    }
+    catch (std::exception const& e)
+    {
+        g_error = e.what();
+    }
+    catch (...)
+    {
+        g_error = "unknown compiler failure";
+    }
+
+    return nullptr;
+}
+
+extern "C" const void* GSC_CompileT7(const char* name, const void* src, size_t srcLen, size_t* outLen)
+{
+    g_error.clear();
+
+    if (outLen)
+        *outLen = 0;
+
+    if (!name || !src)
+    {
+        g_error = "no source given";
+        return nullptr;
+    }
+
+    try
+    {
+        // Initialises the token storage the shared parser uses.
+        ensure_context();
+
+        // Parse errors keep a pointer to the name, so it has to outlive them.
+        auto const path = std::string{ name };
+
+        g_out = xsk::arc::t7::compile(path, static_cast<std::uint8_t const*>(src), srcLen);
 
         if (outLen)
             *outLen = g_out.size();

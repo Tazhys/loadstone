@@ -12,11 +12,19 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="detour.cpp" />
+    <ClCompile Include="heap.cpp" />
     <ClCompile Include="hde64.c" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="picker.cpp" />
     <ClCompile Include="utilities.cpp" />
     <ClCompile Include="compiler\gsc_compile.cpp" />
     <ClCompile Include="compiler\t6\assembler.cpp" />
+    <ClCompile Include="compiler\t7\t7_compiler.cpp" />
+    <ClCompile Include="compiler\t7\t7_prepass.cpp" />
+    <ClCompile Include="compiler\t8\t8_compiler.cpp" />
+    <ClCompile Include="compiler\iw\iw_compiler.cpp" />
+    <ClCompile Include="compiler\iw6\iw6_compiler.cpp" />
+    <ClCompile Include="compiler\h1\h1_compiler.cpp" />
     <ClCompile Include="compiler\t6\compiler.cpp" />
     <ClCompile Include="compiler\t6\context.cpp" />
     <ClCompile Include="compiler\t6\lexer.cpp" />
@@ -34,12 +42,13 @@
     <ClInclude Include="hde64.h" />
     <ClInclude Include="headers.hpp" />
     <ClInclude Include="Table64.h" />
+    <ClInclude Include="picker.hpp" />
     <ClInclude Include="utilities.hpp" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCTargetsPath Condition="'$(VCTargetsPath12)' != '' and '$(VSVersion)' == '' and '$(VisualStudioVersion)' == ''">$(VCTargetsPath12)</VCTargetsPath>
     <ProjectGuid>{1E34E68B-2523-4453-ADE3-45E271276F29}</ProjectGuid>
-    <ProjectName>DeadOps</ProjectName>
+    <ProjectName>Loadstone</ProjectName>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ORBIS'" Label="Configuration">
@@ -90,7 +99,7 @@
       <AdditionalOptions>-frtti %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>libc_stub_weak.a;libkernel_stub_weak.a;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>libc_stub_weak.a;libkernel_stub_weak.a;libScePad_stub_weak.a;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Link>
       <AdditionalLibraryDirectories>C:\Program Files (x86)\SCE\ORBIS SDKs\4.500\target\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -103,9 +112,7 @@ python.exe "$(ProjectDir)downgrade_elf.py" --verbose --sdk-version 04.500.000 "$
 python.exe "$(ProjectDir)make_fself.py" "$(ProjectDir)$(TargetName).prx.down" "$(TargetDir)$(TargetName).sprx" --fw-version 0x04050000
 :: Cleanup: Remove the original .prx from build dir and the temp file from project root
 del "$(TargetDir)$(TargetName).prx"
-del "$(ProjectDir)$(TargetName).prx.down"
-:: FTP the built .sprx to the console
-curl -T "$(TargetDir)$(TargetName).sprx" --user "anonymous:" --ftp-create-dirs --disable-epsv --silent --show-error "ftp://10.0.0.164:2121/data/DeadOps/"</Command>
+del "$(ProjectDir)$(TargetName).prx.down"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ORBIS'">
@@ -122,7 +129,7 @@ curl -T "$(TargetDir)$(TargetName).sprx" --user "anonymous:" --ftp-create-dirs -
       <AdditionalOptions>-frtti %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>libc_stub_weak.a;libkernel_stub_weak.a;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>libc_stub_weak.a;libkernel_stub_weak.a;libScePad_stub_weak.a;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <Link>
       <AdditionalLibraryDirectories>C:\Program Files (x86)\SCE\ORBIS SDKs\4.500\target\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -135,9 +142,7 @@ python.exe "$(ProjectDir)downgrade_elf.py" --verbose --sdk-version 04.500.000 "$
 python.exe "$(ProjectDir)make_fself.py" "$(ProjectDir)$(TargetName).prx.down" "$(TargetDir)$(TargetName).sprx" --fw-version 0x04050000
 :: Cleanup: Remove the original .prx from build dir and the temp file from project root
 del "$(TargetDir)$(TargetName).prx"
-del "$(ProjectDir)$(TargetName).prx.down"
-:: FTP the built .sprx to the console
-curl -T "$(TargetDir)$(TargetName).sprx" --user "anonymous:" --ftp-create-dirs --disable-epsv --silent --show-error "ftp://10.0.0.164:2121/data/DeadOps/"</Command>
+del "$(ProjectDir)$(TargetName).prx.down"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <Import Condition="'$(ConfigurationType)' == 'Makefile' and Exists('$(VCTargetsPath)\Platforms\$(Platform)\SCE.Makefile.$(Platform).targets')" Project="$(VCTargetsPath)\Platforms\$(Platform)\SCE.Makefile.$(Platform).targets" />
